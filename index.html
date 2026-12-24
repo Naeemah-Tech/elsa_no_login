@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ELSA CBT</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#008751;--ink:#1f2937;--bg:#f4f6f8;--line:#d5ded9;--ok:#067647;--bad:#b42318;--gold:#f5b301}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Lexend,"Segoe UI",sans-serif}
+header{background:#00663d;color:#fff;padding:14px 24px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;position:sticky;top:0;z-index:4}
+main{max-width:1180px;margin:auto;padding:24px 16px}h2{margin:0 0 12px;color:var(--navy)}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:24px;margin-bottom:18px}
+button,input,select,textarea,dialog{font:inherit;padding:10px 16px;border-radius:8px;border:1.5px solid var(--line);background:#fff;color:var(--ink);max-width:100%}
+button{cursor:pointer;font-weight:600}button:hover:enabled{border-color:var(--navy)}button.p{background:var(--navy);color:#fff;border-color:var(--navy)}button.d{color:var(--bad);border-color:var(--bad)}
+:focus-visible{outline:3px solid var(--gold)}button:disabled{cursor:default;opacity:.5}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.exam{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}@media(max-width:800px){.exam{grid-template-columns:1fr}}
+.question{font-size:1.2rem;margin:18px 0}
+.opt{display:block;width:100%;text-align:left;margin:10px 0;padding:14px 16px;font-weight:400}.opt:disabled{opacity:1}
+.sel{background:var(--navy);color:#fff}.right{background:var(--ok);color:#fff}.wrong{background:var(--bad);color:#fff}
+.pal{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;max-height:55vh;overflow:auto;padding:4px}.pal button{padding:6px 0;font-size:.85rem}
+.flag{box-shadow:inset 0 -5px var(--gold)}.cur{outline:3px solid var(--gold)}
+#time{font-size:1.35rem;font-weight:700;background:#fff;color:var(--navy);padding:2px 14px;border-radius:8px}#time.low{background:var(--bad);color:#fff}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:10px;text-align:left;white-space:nowrap}
+#calc{position:fixed;right:10px;bottom:10px;width:250px;background:var(--navy);padding:10px;border-radius:12px;display:none;z-index:5}
+#calc input{width:100%;text-align:right}#calc div{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}#calc button{padding:8px 0}
+textarea{width:100%;height:110px}
+.badge{background:#fff;color:#00663d;padding:4px 10px;border-radius:6px;letter-spacing:1px}
+.question{border-bottom:1px solid var(--line);padding-bottom:16px}.tabs{background:#e6f4ea;padding:10px;border-radius:10px}
+.sel{box-shadow:0 0 0 3px #9fd8bd}dialog{max-width:420px;padding:24px}dialog::backdrop{background:#000a}
+.pal .sel{box-shadow:none}.legend{font-size:.8rem}.submit{width:100%;background:var(--bad);color:#fff}
+body.exam-on{user-select:none}
+</style></head><body>
+<header><span><b class="badge">ELSA</b> <strong>CBT</strong> <small>Excellent Learners Solution Academy</small></span><span id="top" class="row" style="margin:0"></span></header>
+<main id="app"></main>
+<div id="calc"><input id="cd" readonly aria-label="Calculator display"><div id="ck"></div></div>
+<script>
+const SUB=['Chemistry','Physics','English','Mathematics'];
+// Fixed seed: every computer builds the same three sessions
+let seed=2027;const r=(a,b)=>{seed=seed*16807%2147483647;return a+seed%(b-a+1)},pick1=a=>a[r(0,a.length-1)],f=x=>+x.toFixed(2);
+const gcd=(a,b)=>b?gcd(b,a%b):a,frac=(n,d)=>{const g=gcd(n,d);return d==g?''+n/g:n/g+'/'+d/g};
+function num(q,a,u,w,e){const o=[f(a)];for(const x of w.concat(a*2,a+1,a+2,a+5,a+10,a+20))if(o.length<4&&x>=0&&!o.includes(f(x)))o.push(f(x));return[q,...o.map(v=>v+u),e]}
+function facts(list,ask,others){const P=list.split(';').map(x=>x.split('='));let i=0;return()=>{const[k,v]=P[i++%P.length];const o=[v];const pool=others||P.map(x=>x[1]);while(o.length<4){const x=pick1(pool);if(!o.includes(x))o.push(x)}return[ask.replace('_X',k),...o,`Correct answer: ${v}.`]}}
+function group(sets){const P=sets.flatMap(([opts,l])=>l.split(';').map(x=>[opts.split(','),...x.split('=')]));let i=0;return()=>{const[o,q,a]=P[i++%P.length];return[q,a,...o.filter(x=>x!=a).slice(0,3),`Correct answer: ${a}.`]}}
+const AL=['meth','eth','prop','but','pent','hex','hept','oct','non','dec'],sb=n=>n>1?String(n).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]):'';
+const form=(n,h)=>'C'+sb(n)+'H'+sb(h);
+function organic(){const n=r(2,10),t=r(0,5),name=AL[n-1],H=[2*n+2,2*n,2*n-2][t%3];
+const fam=['ane','ene','yne'][t%3];
+if(t<3)return[`What is the molecular formula of ${name}${fam}?`,form(n,H),form(n,H+2),form(n,H-2),form(n+1,H),`${name}${fam} has ${n} carbon atoms.`];
+if(t<5){const m=AL.filter(x=>x!=name);const i=r(0,4);return[`Name the straight-chain ${t==3?'alkane':'alkanol'} with ${n} carbon atoms.`,name+(t==3?'ane':'anol'),...[m[i],m[i+2],m[i+4]].map(x=>x+(t==3?'ane':'anol')),`The prefix ${name}- means ${n} carbons.`]}
+return num(`Find the molar mass of ${name}ane (C=12, H=1).`,14*n+2,' g/mol',[14*n,14*n-2,13*n],'Use CnH2n+2.')}
+function mole(){const[c,M]=pick1([['H₂O',18],['CO₂',44],['NaOH',40],['CaCO₃',100],['NH₃',17],['H₂SO₄',98],['NaCl',58.5],['CH₄',16],['O₂',32],['MgO',40],['HCl',36.5],['SO₂',64]]),n=r(1,12)/4,t=r(0,3);
+if(t==0)return num(`How many moles are in ${f(n*M)} g of ${c}? (molar mass ${M})`,n,' mol',[n*2,n/2,M/10],'moles = mass ÷ molar mass');
+if(t==1)return num(`What is the mass of ${n} mol of ${c}? (molar mass ${M})`,n*M,' g',[M/n,M+n,n*M/2],'mass = moles × molar mass');
+if(t==2)return num(`What volume does ${n} mol of a gas occupy at s.t.p.? (22.4 dm³/mol)`,n*22.4,' dm³',[22.4/n,n*11.2,n*44.8],'volume = moles × 22.4');
+const v=pick1([2,4,5]);return num(`${n} mol of ${c} is dissolved to make ${v} dm³ of solution. Find the concentration.`,n/v,' mol/dm³',[n*v,v/n,n],'concentration = moles ÷ volume')}
+
+const GEN={
+Chemistry:[['Separation',facts('sand from water=filtration;salt from salt solution=evaporation to dryness;pure water from sea water=simple distillation;ethanol from water=fractional distillation;kerosene from crude oil=fractional distillation;iodine from sand=sublimation;the dyes in ink=chromatography;oil from water=use of a separating funnel;iron filings from sulphur=magnetic separation;cream from milk=centrifugation;chaff from rice=winnowing;stones of different sizes from sand=sieving;blood cells from plasma=centrifugation;copper(II) sulphate crystals from its solution=crystallisation;ammonium chloride from sodium chloride=sublimation;petrol from diesel=fractional distillation;amino acids in a mixture=chromatography;mud from river water=filtration;two immiscible liquids=use of a separating funnel;nails from sawdust=magnetic separation;liquid oxygen from liquid air=fractional distillation;potassium trioxonitrate(V) from sodium chloride=fractional crystallisation;groundnut oil from crushed groundnuts=solvent extraction;caffeine from tea leaves=solvent extraction','Which method is best for separating or obtaining _X?',['filtration','simple distillation','fractional distillation','sublimation','chromatography','magnetic separation','centrifugation','sieving','solvent extraction'])],
+['Mole concept',mole],
+['Experimental chemistry',facts('measuring 25.0 cm³ of liquid accurately=pipette;delivering variable volumes in titration=burette;preparing a standard solution=volumetric flask;heating a solid strongly=crucible;grinding solids=mortar and pestle;cooling vapour in distillation=Liebig condenser;drying a solid over a desiccant=desiccator;evaporating a solution=evaporating dish;holding the liquid being titrated=conical flask;measuring mass=chemical balance;measuring temperature=thermometer;measuring time of a reaction=stopwatch;transferring liquid into a narrow neck=filter funnel;adding acid to a flask during gas preparation=thistle funnel;separating immiscible liquids=separating funnel;collecting a water-insoluble gas=pneumatic trough;heating liquids with a flame in the laboratory=Bunsen burner;supporting a beaker above a flame=tripod stand;holding a burette upright=retort stand;adding liquid drop by drop=dropping pipette;scooping small amounts of solid=spatula;holding a hot test tube=test-tube holder;measuring approximate liquid volume=measuring cylinder;fractionating a liquid mixture=fractionating column','Which apparatus is used for _X?')],
+['Qualitative analysis',facts('turns limewater milky=CO₂;relights a glowing splint=O₂;burns with a pop sound=H₂;turns damp red litmus blue=NH₃;bleaches damp litmus=Cl₂;smells of rotten eggs=H₂S;turns acidified K₂Cr₂O₇ green=SO₂;is a reddish-brown gas=NO₂;gives a golden-yellow flame=Na⁺;gives a lilac flame=K⁺;gives a brick-red flame=Ca²⁺;gives a blue-green flame=Cu²⁺;gives an apple-green flame=Ba²⁺;gives a reddish-brown precipitate with NaOH=Fe³⁺;gives a dirty-green precipitate with NaOH=Fe²⁺;releases ammonia when warmed with NaOH=NH₄⁺;gives a white precipitate with AgNO₃ soluble in NH₃=Cl⁻;gives a yellow precipitate with AgNO₃ insoluble in NH₃=I⁻;gives a cream precipitate with AgNO₃=Br⁻;gives a white precipitate with acidified BaCl₂=SO₄²⁻;gives a brown ring with FeSO₄ and concentrated H₂SO₄=NO₃⁻;turns anhydrous CuSO₄ blue=H₂O;gives a black precipitate with H₂S in acid solution=Pb²⁺;gives a crimson flame=Li⁺','Which species _X?')],
+['Organic chemistry',organic]],
+Physics:[['Waves',()=>{const a=r(2,60)*5,l=r(2,15),t=r(0,2);return t==0?num(`A wave has frequency ${a} Hz and wavelength ${l} m. Find its speed.`,a*l,' m/s',[a/l,a+l,a*l/2],'v = fλ'):t==1?num(`A wave travels at ${a*l} m/s with wavelength ${l} m. Find its frequency.`,a,' Hz',[a*l*l,a*l-l,l/a],'f = v/λ'):num(`A wave travels at ${a*l} m/s with frequency ${a} Hz. Find its wavelength.`,l,' m',[a,a*a*l,a*l-a],'λ = v/f')}],
+['Circular motion',()=>{const R=pick1([1,2,4,5,10]),v=r(2,20),m=r(2,9),t=r(0,2);return t==0?num(`A body moves at ${v} m/s in a circle of radius ${R} m. Find its centripetal acceleration.`,v*v/R,' m/s²',[v/R,v*R,v*v*R],'a = v²/r'):t==1?num(`A ${m} kg mass moves at ${v} m/s in a circle of radius ${R} m. Find the centripetal force.`,m*v*v/R,' N',[m*v/R,v*v/R,m*v*v],'F = mv²/r'):num(`A body moves at ${v} m/s in a circle of radius ${R} m. Find its angular velocity.`,v/R,' rad/s',[v*R,R/v,v*v/R],'ω = v/r')}],
+['Motion under gravity',()=>{const k=r(1,20),u=5*k,t=r(0,3);return t==0?num(`A stone falls from rest for ${k} s. How far does it fall? (g = 10 m/s²)`,5*k*k,' m',[10*k,10*k*k,5*k],'s = ½gt²'):t==1?num(`A ball is thrown up at ${u} m/s. Find its maximum height. (g = 10 m/s²)`,u*u/20,' m',[u*u/10,u/10,u*2],'h = u²/2g'):t==2?num(`A ball is thrown up at ${u} m/s. How long to reach the highest point? (g = 10 m/s²)`,u/10,' s',[u/5,u/20,u],'t = u/g'):num(`An object falls from rest. Find its speed after ${k} s. (g = 10 m/s²)`,10*k,' m/s',[5*k,5*k*k,k],'v = gt')}],
+['Electrical power and energy',()=>{const V=pick1([100,200,220,240]),I=r(2,15),h=r(2,12),t=r(0,3);return t==0?num(`An appliance draws ${I} A from a ${V} V supply. Find its power.`,V*I,' W',[V/I,V+I,V*I*I],'P = IV'):t==1?num(`A ${I*100} W appliance runs for ${h} hours. How much energy does it use?`,I*h/10,' kWh',[I*100*h,I*h,I/h],'E = Pt, with P in kW'):t==2?num(`A ${V*I} W heater works on ${V} V. Find the current.`,I,' A',[V*I*V,V/I,I*10],'I = P/V'):num(`A current of ${I} A flows through a ${h*5} Ω resistor. Find the power.`,I*I*h*5,' W',[I*h*5,h*5/I,I*I+h*5],'P = I²R')}]],
+English:[['Concord',(()=>{const P=('The bag of oranges=1;Each of the boys=1;One of my friends=1;Neither of the answers=1;Everybody in the hall=1;The list of candidates=1;A pair of scissors=1;The news from home=1;Mathematics=1;Bread and butter, my usual breakfast,=1;The man with his dogs=1;The teacher, as well as her pupils,=1;Either the boys or the girl=1;Nobody among them=1;The quality of these mangoes=1;Ten thousand naira=1;The Principal and Founder of the school=1;Every man and woman=1;The boys=2;Ada and Obi=2;Neither the coach nor the players=2;Both of the answers=2;Several of the students=2;The scissors=2;Many a few of us=2;A number of pupils=2;The police=2;The cattle=2;Either the girl or her brothers=2;The trousers on the line=2;The people of the town=2;Few of the guests=2').replace('Many a few of us=2;','Most of the chairs=2;').split(';').map(x=>x.split('='));let i=0;return()=>{const[k,n]=P[i++%P.length];return[`${k} ___ here now.`,...(n==1?['is','are','were','have been']:['are','is','was','has been']),n==1?'The subject is singular.':'The subject is plural.']}})()],
+['Nouns',(()=>{const c=facts('lions=pride;bees=swarm;fish=shoal;cattle=herd;wolves=pack;sailors=crew;singers=choir;soldiers=regiment;judges=bench;stars=constellation;ships=fleet;puppies=litter;keys=bunch;directors=board;players=team;mountains=range','What is the collective noun for a group of _X?'),p=facts('child=children;criterion=criteria;phenomenon=phenomena;analysis=analyses;crisis=crises;tooth=teeth;mouse=mice;ox=oxen;man-of-war=men-of-war;passer-by=passers-by;brother-in-law=brothers-in-law;cactus=cacti;nucleus=nuclei;datum=data;bacterium=bacteria;thesis=theses;appendix=appendices;axis=axes','What is the plural of "_X"?');let i=0;return()=>i++%2?c():p()})()],
+['Pronouns',group([['I,me,my,mine','Ada and ___ went to school.=I;He gave the book to Tolu and ___.=me;This pen is ___.=mine;That is ___ bag on the chair.=my;Between you and ___, he is wrong.=me;___ am ready.=I'],['who,whom,whose,which','The man ___ called is my uncle.=who;To ___ did you speak?=whom;The girl ___ bag was lost is crying.=whose;The car ___ he bought is red.=which;___ book is this?=whose;The woman with ___ I travelled is a nurse.=whom'],['himself,herself,themselves,ourselves','The boy hurt ___.=himself;The girl dressed ___.=herself;The players blamed ___.=themselves;We did it ___.=ourselves;Musa built the hut by ___.=himself;My mother cooked it ___.=herself'],['he,him,his,they','It was ___ who broke the glass, not his sister.=he;I saw ___ yesterday at his shop.=him;The money is ___, for he earned it.=his;Obi and Eze say ___ are coming.=they;Let ___ and his brother go.=him;Uche washed ___ own shirt.=his'],['its,their,her,our','The dog wagged ___ tail.=its;The students submitted ___ scripts.=their;Ngozi lost ___ purse.=her;We love ___ country.=our;The tree shed ___ leaves.=its;Parents should guide ___ children.=their']])],
+['Verbs',(()=>{const P='go went gone;eat ate eaten;see saw seen;take took taken;write wrote written;speak spoke spoken;break broke broken;choose chose chosen;drive drove driven;fall fell fallen;give gave given;know knew known;ride rode ridden;ring rang rung;rise rose risen;sing sang sung;swim swam swum;steal stole stolen;tear tore torn;wear wore worn;begin began begun;drink drank drunk;fly flew flown;freeze froze frozen;grow grew grown;hide hid hidden;shake shook shaken;throw threw thrown;draw drew drawn;blow blew blown'.split(';').map(x=>x.split(' '));let i=0;return()=>{const[b,p,pp]=P[i++%P.length];return[`Choose the correct form of "${b}": They have already ___.`,pp,p,b,b+(b.endsWith('e')?'s':'ing'),'"Have" takes the past participle.']}})()],
+['Prepositions',facts('She is good ___ drawing.=at;He is afraid ___ dogs.=of;They congratulated him ___ his success.=on;I prefer tea ___ coffee.=to;She is married ___ a doctor.=to;He died ___ malaria.=of;We arrived ___ Nigeria last week.=in;The meeting is ___ Monday.=on;Classes start ___ 8 o’clock.=at;He has lived here ___ 2015.=since;She waited ___ two hours.=for;The thief was accused ___ theft.=of;He was charged ___ murder.=with;I am interested ___ science.=in;The book is different ___ that one.=from;She insisted ___ paying.=on;He apologised ___ the teacher.=to;Water consists ___ hydrogen and oxygen.=of;He is addicted ___ games.=to;They succeeded ___ passing.=in;She is fond ___ music.=of;He jumped ___ the river from the bridge.=into;Divide the money ___ the five boys.=among;Sit ___ the two chairs, in the gap.=between;He is senior ___ me.=to;She is capable ___ winning.=of;Beware ___ pickpockets.=of;I agree ___ you entirely.=with;The child takes ___ her mother in looks.=after;He was absent ___ school.=from;We are looking forward ___ the holiday.=to;She is allergic ___ dust.=to','Fill the gap: _X',['at','of','on','to','in','with','from','since','for','by','into','among','between','after','over'])],
+['Adjectives and adverbs',(()=>{const A=('happy=happily;quick=quickly;gentle=gently;true=truly;whole=wholly;easy=easily;public=publicly;full=fully;due=duly;basic=basically;angry=angrily;simple=simply;careful=carefully;noble=nobly;heroic=heroically;shy=shyly').split(';').map(x=>x.split('=')),C='good better best;bad worse worst;little less least;much more most;far farther farthest;big bigger biggest;happy happier happiest;thin thinner thinnest;heavy heavier heaviest;hot hotter hottest;dry drier driest;large larger largest;brave braver bravest;sad sadder saddest;busy busier busiest;wet wetter wettest'.split(';').map(x=>x.split(' '));let i=0,j=0,t=0;return()=>{if(t++%2){const[a,c,s]=C[j++%C.length];return[`What is the superlative of "${a}"?`,s,c,'more '+c,a+'ly',`${a}, ${c}, ${s}`]}const[a,b]=A[i++%A.length];return[`Which is the adverb formed from "${a}"?`,b,a,a+'ness',a+'er',`The adverb is "${b}".`]}})()]],
+Mathematics:[['Indices, logs and surds',()=>{const b=r(2,5),m=r(2,7),n=r(1,6),t=r(0,2);return t==0?num(`Evaluate log base ${b} of ${b**m} plus log base ${b} of ${b**n}.`,m+n,'',[m*n,b**m+b**n,m-n],'Add the powers.'):t==1?num(`Evaluate ${b}^${m+n} ÷ ${b}^${m}.`,b**n,'',[b**(n+1),n,b*n],'Subtract the indices.'):(k=>{const c=pick1([2,3,5,7]);return[`Simplify √${k*k*c}.`,`${k}√${c}`,k==c?`${k}√${c+1}`:`${c}√${k}`,`${k*k}√${c}`,`${k+1}√${c}`,'Take out the square factor.']})(r(2,9))}],
+['Matrices',()=>{const a=r(2,9),b=r(1,9),c=r(1,9),d=r(2,9);if(r(0,1)){const k=r(2,9);return num(`The matrix with rows (x, ${b}) and (${a}, ${a*k}) is singular. Find x.`,b/k,'',[b*k,a*k/b,a*b],'Set the determinant to zero.')}const v=a*d-b*c;const o=[v,a*d+b*c,a*b-c*d,v+2,v-3,v+7];return[`Find the determinant of the matrix with rows (${a}, ${b}) and (${c}, ${d}).`,...[...new Set(o)].slice(0,4).map(String),'ad − bc']}],
+['Set theory',()=>{const x=r(8,30),y=r(8,30),z=r(2,7);return num(`n(A) = ${x}, n(B) = ${y} and n(A ∩ B) = ${z}. Find n(A ∪ B).`,x+y-z,'',[x+y,x+y+z,x-z],'n(A) + n(B) − n(A ∩ B)')}],
+['Statistics',()=>{const s=new Set;while(s.size<7)s.add(r(1,40));const a=[...s],o=[...a].sort((p,q)=>p-q),t=r(0,3);
+if(t==0){a[6]+=(7-a.reduce((p,q)=>p+q)%7)%7;const m=a.reduce((p,q)=>p+q)/7;return num(`Find the mean of ${a.join(', ')}.`,m,'',[m+3,m-1,o[3]],'sum ÷ 7')}
+if(t==1)return num(`Find the median of ${a.join(', ')}.`,o[3],'',[a[3],o[2],o[4]],'Middle value after ordering.');
+if(t==2){const d=[...a.slice(0,5),a[2],a[2]];return num(`Find the mode of ${d.join(', ')}.`,a[2],'',[a[0],a[1],a[3]],'Most frequent value.')}
+return num(`Find the inter-quartile range of ${a.join(', ')}.`,o[5]-o[1],'',[o[6]-o[0],o[3],o[5]+o[1]],'Q3 − Q1')}],
+['Number bases and fractions',()=>{const t=r(0,2);if(t==0){const b=r(3,7),n=r(20,150);return num(`Convert ${n.toString(b)} in base ${b} to base ten.`,n,'',[n+b,n-b,+n.toString(b)],'Use place values.')}
+if(t==1){const n=r(9,90),m=r(5,40),B=x=>x.toString(2);return[`In base two, evaluate ${B(n)} + ${B(m)}.`,B(n+m),B(n+m+1),B(n+m-1),B(n+m+2),'Carry in twos.']}
+const b=r(3,9),d=r(2,9),n=b*d+b+d;return[`Evaluate 1/${b} + 1/${d+10}.`,frac(b+d+10,b*(d+10)),'2/'+(b+d+10),'1/'+(b+d+10),frac(b+d+11,b*(d+10)),'Use a common denominator.']}]]};
+const SIZE={English:60,Chemistry:40,Physics:40,Mathematics:40},BANK={};
+for(const s of SUB){BANK[s]=[[],[],[]];const per=SIZE[s]/GEN[s].length;for(const[t,g]of GEN[s]){const seen=new Set,l=[];for(let k=0;k<5000&&l.length<per*3;k++){const x=g();if(!seen.has(x[0])){seen.add(x[0]);l.push({s,t,q:x[0],o:x.slice(1,5),e:x[5]})}}l.forEach((x,k)=>BANK[s][k%3].push(x))}}
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KEY='jamb_cbt_v1',ADMIN='dele';
+let db={users:['Dele'],logs:[],extra:[],live:{},pin:''},user=null,X=null,tick=null;
+try{Object.assign(db,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){box('Could not save. Browser storage is full or blocked.')}}
+const isAdmin=()=>user.toLowerCase()==ADMIN;
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function box(msg,yes,label){const d=document.createElement('dialog');d.innerHTML=`<p>${esc(msg)}</p><div class="row">${yes?`<button class="p" id="y">${label}</button>`:''}<button id="n">${yes?'Cancel':'OK'}</button></div>`;document.body.appendChild(d);d.showModal();d.onclose=()=>d.remove();d.querySelector('#n').onclick=()=>d.close();if(yes)d.querySelector('#y').onclick=()=>{d.close();yes()}}
+const closeBoxes=()=>document.querySelectorAll('dialog').forEach(d=>{d.close();d.remove()});
+function view(h){document.body.classList.toggle('exam-on',!!X&&!X.done);$('app').innerHTML=h;$('top').innerHTML=!user?'':X?`<span>${esc(X.user)}: ${esc(X.title)}</span><span id="time"></span><button onclick="toggleCalc()">Calculator</button>${X.done?'':'<button class="d" onclick="exitExam()">Exit exam</button>'}`:`<span>${esc(user)}${isAdmin()?' (Admin)':''}</span><button onclick="login()">Switch user</button>`;scrollTo(0,0)}
+
+function login(){clearInterval(tick);user=X=null;$('calc').style.display='none';
+view(`<div class="box"><h2>Who is practising?</h2><div class="row">${db.users.map((u,i)=>`<button onclick="enter(db.users[${i}])">${esc(u)}</button>`).join('')}</div>
+<div class="row"><input id="nu" placeholder="New username" maxlength="30" onkeydown="if(event.key=='Enter')add()"><button class="p" onclick="add()">Add user</button></div></div>`)}
+function add(){const n=$('nu').value.trim();if(!n)return;let u=db.users.find(x=>x.toLowerCase()==n.toLowerCase());if(!u){db.users.push(u=n);save()}enter(u)}
+function enter(u){if(u.toLowerCase()!=ADMIN){user=u;return home()}
+const d=document.createElement('dialog');d.innerHTML='<form method="dialog"><p>Admin password</p><input type="password" autofocus> <button value="ok">Log in</button></form>';document.body.appendChild(d);d.showModal();
+d.onclose=()=>{const v=d.querySelector('input').value;d.remove();if(v==='pswd#001'){user=u;home()}else if(v)box('Wrong password.')}}
+
+function table(logs){return logs.length?`<div class="scroll"><table><tr><th>Student</th><th>Exam</th><th>Date</th><th>Score</th><th>Time used</th><th>Status</th><th></th></tr>${logs.slice().reverse().map(l=>`<tr><td>${esc(l.user)}</td><td>${esc(l.title)}</td><td>${new Date(l.id).toLocaleString()}</td><td>${+l.score}/${+l.max||l.q.length}</td><td>${mmss(l.used)}</td><td>${esc(l.status||'Submitted')}</td><td>${l.status=='Forfeited'?'':`<button onclick="review(${+l.id})">Review</button>`}</td></tr>`).join('')}</table></div>`:'<p>No exams yet. Finished exams appear here.</p>'}
+
+function home(){clearInterval(tick);X=null;$('calc').style.display='none';
+const mine=db.logs.filter(l=>l.user==user);
+view(`<div class="box"><h2>Start an exam</h2><p>Do not switch tabs or leave the exam window: your exam is submitted at once. Exiting, refreshing or closing forfeits it with a score of 0.</p>
+<div class="row"><select id="ses" aria-label="Session">${[1,2,3].map(n=>`<option value="${n-1}">Session ${n}</option>`).join('')}</select>
+<select id="sub" aria-label="Subject"><option>All four subjects</option>${SUB.map(s=>`<option>${s}</option>`).join('')}</select>
+<button class="p" onclick="start()">Start exam</button></div></div>
+<div class="box"><h2>My history</h2><button onclick="mine()">Download my results</button>${table(mine)}</div>${isAdmin()?admin():''}`)}
+
+function parse(s,line){const p=line.split('|').map(x=>x.trim());return{s,t:p[0],q:p[1],o:p.slice(2,6),e:p[6]||''}}
+const listFor=(s,n)=>BANK[s][n].concat(db.extra.filter(x=>x.s==s&&x.n==n));
+function start(){const ses=+$('ses').value,sub=$('sub').value,full=sub.startsWith('All');
+let q=[];(full?['English','Mathematics','Physics','Chemistry']:[sub]).forEach(s=>listFor(s,ses).forEach((x,i)=>{const p=shuffle([0,1,2,3]);q.push({...x,n:ses,i,p,o:p.map(k=>x.o[k]),a:p.indexOf(0)})}));
+const total=full?7200:q.length*40;
+X={id:Date.now(),user,title:`Session ${ses+1}, ${sub}`,q,ans:q.map(()=>null),flag:q.map(()=>0),i:0,end:Date.now()+total*1000,total,away:0};keep();run()}
+// JAMB scoring: each subject out of 100, no negative marking
+function marks(q,ans){const by={};q.forEach((x,n)=>{by[x.s]=by[x.s]||[0,0];by[x.s][1]++;if(x.a===ans[n])by[x.s][0]++});const rows=Object.entries(by).map(([s,[c,t]])=>[s,c,t,Math.round(c/t*100)]);return{rows,score:rows.reduce((p,x)=>p+x[3],0),max:rows.length*100}}
+function hydrate(x){if(x.q)return x;const b=listFor(x.s,x.n)[x.i];return b?{...b,...x,o:x.p.map(k=>b.o[k])}:{...x,t:'',q:'This question is not on this computer.',o:['','','',''],e:''}}
+function keep(){db.live[X.user]=X;save()}
+function run(){clearInterval(tick);draw();tick=setInterval(clock,500);clock()}
+function clock(){if(!X||X.done)return;const left=Math.max(0,Math.round((X.end-Date.now())/1000));const t=$('time');t.textContent=mmss(left);t.className=left<60?'low':'';if(!left)finish()}
+
+function draw(){const q=X.q[X.i],r=X.done,a=X.ans[X.i],subs=[...new Set(X.q.map(x=>x.s))],first=s=>X.q.findIndex(x=>x.s==s);
+view(`<div class="row tabs">${subs.map(s=>`<button class="${s==q.s?'p':''}" onclick="go(${first(s)})">${s}</button>`).join('')}</div>
+<div class="exam"><div class="box"><strong>Question ${X.i-first(q.s)+1} of ${X.q.filter(x=>x.s==q.s).length}</strong><p class="question">${esc(q.q)}</p>
+${q.o.map((o,k)=>`<button class="opt ${r?(k==q.a?'right':k==a?'wrong':''):k==a?'sel':''}" ${r?'disabled':''} onclick="pick(${k})">${'ABCD'[k]}. ${esc(o)}${r&&k==q.a?' ✓ correct':''}${r&&k==a?' (your answer)':''}</button>`).join('')}
+${r?`<p><strong>${a===null?'Not answered. ':a==q.a?'Correct. ':'Wrong. '}</strong>${esc(q.e)}</p>`:''}
+<div class="row"><button onclick="go(X.i-1)" ${X.i?'':'disabled'}>Previous</button><button class="p" onclick="go(X.i+1)" ${X.i<X.q.length-1?'':'disabled'}>Next</button>${r?'<button onclick="home()">Close review</button>':`<button onclick="X.flag[X.i]^=1;keep();draw()">${X.flag[X.i]?'Remove flag':'Flag'}</button><button onclick="pick(null)">Clear</button>`}</div></div>
+<div class="box"><h2>Question palette</h2>${r?'':'<p class="legend">Green: answered. White: unanswered. Gold bar: flagged.</p>'}<div class="pal">${X.q.map((x,n)=>{if(x.s!=q.s)return'';const v=X.ans[n];return`<button class="${r?(v===null?'':v==x.a?'right':'wrong'):v===null?'':'sel'} ${!r&&X.flag[n]?'flag':''} ${n==X.i?'cur':''}" onclick="go(${n})">${n-first(q.s)+1}${r?(v===null?'–':v==x.a?'✓':'✗'):''}</button>`}).join('')}</div>
+${r?'<p>✓ correct, ✗ wrong, – skipped</p>':`<p>${X.ans.filter(v=>v!==null).length} of ${X.q.length} answered</p><button class="submit" onclick="ask()">Submit test</button>`}</div></div>`);
+if(r){$('time').textContent='Time used '+mmss(X.used);$('top').querySelector('button').remove()}}
+function go(n){if(n<0||n>=X.q.length)return;X.i=n;if(!X.done)keep();draw()}
+function pick(k){if(X.done)return;X.ans[X.i]=k;keep();draw()}
+function ask(){const n=X.ans.filter(a=>a===null).length;box(`Submit your exam now? ${n} question(s) unanswered.`,()=>finish(),'Yes, submit')}
+function exitExam(){box('Exit this exam? You will forfeit it and score 0.',()=>finish('Forfeited'),'Exit and forfeit')}
+function record(x,status){const m=marks(x.q,x.ans),log={id:x.id,user:x.user,title:x.title,ans:x.ans,away:x.away,status,score:status=='Forfeited'?0:m.score,max:m.max,used:Math.min(x.total,Math.round((Date.now()-x.id)/1000)),q:x.q.map(({s,a,n,i,p})=>({s,a,n,i,p}))};db.logs.push(log);delete db.live[x.user];save();return{m,log}}
+function finish(status='Submitted'){if(!X||X.done)return;clearInterval(tick);closeBoxes();const{m,log}=record(X,status);
+if(status=='Forfeited'){X=null;$('calc').style.display='none';view(`<div class="box"><h2>Exam forfeited</h2><p>You left the exam, so it is recorded as 0 / ${log.max}.</p><button class="p" onclick="home()">Home</button></div>`);return}
+const weak=[...new Set(X.q.filter((q,n)=>q.a!==X.ans[n]).map(q=>q.s+': '+q.t))];X=null;$('calc').style.display='none';
+view(`<div class="box">${status=='Submitted'?'':`<p><strong>${status}.</strong></p>`}<h2>Score: ${m.score} / ${m.max}</h2><table>${m.rows.map(([s,c,t,p])=>`<tr><td>${s}</td><td>${c} of ${t} correct</td><td><strong>${p} / 100</strong></td></tr>`).join('')}</table>
+${weak.length?`<p><strong>Revise:</strong> ${esc(weak.join('; '))}</p>`:''}<div class="row"><button class="p" onclick="review(${log.id})">Review answers</button><button onclick="home()">Home</button></div></div>`)}
+function review(id){const l=db.logs.find(x=>x.id==id);X={...l,q:l.q.map(hydrate),i:0,done:true,flag:[]};draw()}
+
+function mine(){dl('results_'+user+'.json',JSON.stringify({users:[user],logs:db.logs.filter(l=>l.user==user)}))}
+function admin(){return`<div class="box"><h2>Admin: all exam logs</h2><div class="row"><select id="who" onchange="$('logs').innerHTML=table(db.logs.filter(l=>!this.value||l.user==this.value))" aria-label="Filter by student"><option value="">All students</option>${db.users.map(u=>`<option>${esc(u)}</option>`).join('')}</select>
+<button onclick="csv()">Download CSV</button><button onclick="dl('cbt_backup.json',JSON.stringify({users:db.users,logs:db.logs}))">Download backup</button><label>Import backup from another computer: <input type="file" accept=".json" onchange="imp(this.files[0])"></label></div><div id="logs">${table(db.logs)}</div>
+<div class="row"><button class="d" onclick="removeUser()">Delete selected student</button></div></div>
+<div class="box"><h2>Add questions</h2><p>One per line: Topic|Question|Correct answer|Wrong|Wrong|Wrong|Explanation</p>
+<div class="row"><select id="as">${SUB.map(s=>`<option>${s}</option>`).join('')}</select><select id="an"><option value="0">Session 1</option><option value="1">Session 2</option><option value="2">Session 3</option></select></div><textarea id="at" aria-label="Questions"></textarea><div class="row"><button class="p" onclick="addQ()">Add questions</button><span>${db.extra.length} added so far</span></div></div>`}
+function dl(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click()}
+function csv(){const c=v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';dl('exam_logs.csv',[['Student','Exam','Date','Score','Out of','Seconds','Status'],...db.logs.map(l=>[l.user,l.title,new Date(l.id).toLocaleString(),l.score,l.max||l.q.length,l.used,l.status||'Submitted'])].map(r=>r.map(c).join(',')).join('\n'))}
+function imp(f){if(!f)return;f.text().then(t=>{const d=JSON.parse(t);d.users.forEach(u=>{if(!db.users.some(x=>x.toLowerCase()==u.toLowerCase()))db.users.push(u)});d.logs.forEach(l=>{if(!db.logs.some(x=>x.id==l.id&&x.user==l.user))db.logs.push(l)});db.logs.sort((a,b)=>a.id-b.id);save();home()}).catch(()=>box('That is not a CBT backup file.'))}
+function removeUser(){const u=$('who').value;if(!u||u.toLowerCase()==ADMIN)return box('Choose a student in the filter first.');box(`Delete ${u} and all their logs?`,()=>{db.users=db.users.filter(x=>x!=u);db.logs=db.logs.filter(l=>l.user!=u);delete db.live[u];save();home()},'Delete')}
+function addQ(){const s=$('as').value,n=+$('an').value,lines=$('at').value.split('\n').filter(l=>l.trim());
+if(!lines.length||lines.some(l=>{const p=l.split('|');return p.length<6||p.slice(0,6).some(x=>!x.trim())}))return box('Each line needs topic, question and four options separated by |');
+lines.forEach(l=>db.extra.push({...parse(s,l),n}));save();home()}
+
+function toggleCalc(){const c=$('calc');c.style.display=c.style.display=='block'?'none':'block'}
+['C','⌫','√','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','^','='].forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>{const d=$('cd');
+if(d.value=='Error')d.value='';
+if(k=='C')d.value='';else if(k=='⌫')d.value=d.value.slice(0,-1);else if(k=='√')d.value=Math.sqrt(+d.value);
+else if(k=='='){try{const e=d.value.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/\^/g,'**');if(!/^[\d.+\-*/]+$/.test(e))throw 0;const v=Function('return '+e)();d.value=isFinite(v)?+v.toFixed(8):'Error'}catch(x){d.value='Error'}}else d.value+=k};$('ck').appendChild(b)});
+document.addEventListener('keydown',e=>{if(!X||document.querySelector('dialog')||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const k=e.key.toUpperCase(),o='ABCD'.indexOf(k);if(k.length==1&&o>=0)pick(o);if(k=='N')go(X.i+1);if(k=='P')go(X.i-1);if(k=='R')pick(null);if(k=='S'&&!X.done)ask()});
+let leaving=false;
+const inExam=()=>X&&!X.done;
+function caught(){if(inExam()&&!leaving){X.away++;finish('Auto-submitted: left the exam window')}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setTimeout(caught,100)});
+window.addEventListener('blur',()=>setTimeout(()=>{if(!document.hasFocus())caught()},300));
+window.addEventListener('beforeunload',e=>{if(inExam()){e.preventDefault();e.returnValue=''}});
+window.addEventListener('pagehide',()=>{leaving=true});
+window.addEventListener('pageshow',e=>{if(e.persisted){leaving=false;if(inExam())finish('Forfeited')}});
+for(const t of ['contextmenu','copy','cut','paste'])document.addEventListener(t,e=>{if(inExam())e.preventDefault()});
+Object.values(db.live).forEach(x=>record(x,'Forfeited'));
+login();
+</script></body></html>
